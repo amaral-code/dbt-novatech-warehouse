@@ -1,0 +1,27 @@
+name: novatech
+version: "1.0.0"
+profile: novatech
+require-dbt-version: [">=1.12.0", "<2.0.0"]
+
+model-paths: [modelos]
+test-paths: [testes_dbt]
+macro-paths: [macros]
+target-path: target
+clean-targets: [target, logs]
+
+flags:
+  send_anonymous_usage_stats: false
+  require_generic_test_arguments_property: true
+
+vars:
+  hoje: "2026-11-30"
+
+models:
+  novatech:
+    limpo:
+      +schema: limpo
+      +materialized: view
+    estrela:
+      +schema: estrela
+      +materialized: table
+      +contract: {enforced: true}

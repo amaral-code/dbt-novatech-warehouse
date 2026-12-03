@@ -1,0 +1,13 @@
+# a senha vem do ambiente (PGPASSWORD); nenhuma fica no repositório
+novatech:
+  target: local
+  outputs:
+    local:
+      type: postgres
+      host: "{{ env_var('PGHOST', '127.0.0.1') }}"
+      port: "{{ env_var('PGPORT', '5432') | int }}"
+      user: "{{ env_var('PGUSER', 'novatech') }}"
+      password: "{{ env_var('PGPASSWORD', '') }}"
+      dbname: "{{ env_var('PGDATABASE', 'novatech') }}"
+      schema: estrela
+      threads: 4
