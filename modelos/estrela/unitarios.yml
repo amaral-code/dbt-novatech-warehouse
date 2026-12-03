@@ -1,0 +1,28 @@
+version: 2
+unit_tests:
+  - name: desconto_e_ponderado_pelo_preco
+    model: fct_oportunidades
+    given:
+      - input: ref('lim_oportunidades')
+        rows:
+          - {oportunidade_id: O1, conta_id: C1, vendedor_id: V1, tipo: novo_negocio, etapa: Fechada Ganha, criada_em: 2026-01-01, fechada_em: 2026-01-31, valor_anual: 1800}
+      - input: ref('lim_itens')
+        rows:
+          - {oportunidade_id: O1, preco_mensal: 50, desconto: 0.5}
+          - {oportunidade_id: O1, preco_mensal: 100, desconto: 0}
+    expect:
+      rows:
+        - {oportunidade_id: O1, ganha: true, fechada: true, ciclo_dias: 30, itens: 2, desconto_medio: 0.25}
+
+  - name: ticket_aberto_nao_tem_horas
+    model: fct_tickets
+    overrides: {macros: {is_incremental: false}}
+    given:
+      - input: ref('lim_tickets')
+        rows:
+          - {ticket_id: T1, aberto_em: "2026-01-01 10:00", fechado_em: "2026-01-01 11:30"}
+          - {ticket_id: T2, aberto_em: "2026-01-01 10:00", fechado_em: null}
+    expect:
+      rows:
+        - {ticket_id: T1, horas_ate_fechar: 1.5}
+        - {ticket_id: T2, horas_ate_fechar: null}

@@ -1,0 +1,237 @@
+version: 2
+models:
+  - name: dim_data
+    description: Um dia por linha, de 2023 a 2027.
+    columns:
+      - name: data
+        data_type: date
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique, not_null]
+      - name: ano
+        data_type: integer
+      - name: trimestre
+        data_type: integer
+      - name: mes
+        data_type: integer
+      - name: ano_mes
+        data_type: text
+      - name: dia_da_semana
+        data_type: integer
+      - name: fim_de_semana
+        data_type: boolean
+      - name: ultimo_do_mes
+        data_type: boolean
+  - name: dim_conta
+    description: A conta como está hoje (SCD tipo 1).
+    columns:
+      - name: conta_id
+        data_type: text
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique, not_null]
+      - name: conta
+        data_type: text
+      - name: setor
+        data_type: text
+      - name: porte
+        data_type: text
+      - name: funcionarios
+        data_type: integer
+      - name: uf
+        data_type: text
+      - name: canal
+        data_type: text
+        description: Canal do lead que originou a conta
+      - name: criada_em
+        data_type: date
+  - name: dim_produto
+    description: Catálogo de produtos.
+    columns:
+      - name: produto_id
+        data_type: text
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique, not_null]
+      - name: produto
+        data_type: text
+      - name: categoria
+        data_type: text
+      - name: preco_mensal
+        data_type: numeric(10,2)
+  - name: dim_vendedor
+    description: Vendedores, sem e-mail.
+    columns:
+      - name: vendedor_id
+        data_type: text
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique, not_null]
+      - name: vendedor
+        data_type: text
+      - name: regiao
+        data_type: text
+  - name: fct_oportunidades
+    description: Uma oportunidade por linha.
+    columns:
+      - name: oportunidade_id
+        data_type: text
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique, not_null]
+      - name: conta_id
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_conta'), field: conta_id}
+      - name: vendedor_id
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_vendedor'), field: vendedor_id}
+      - name: criada_em
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_data'), field: data}
+      - name: fechada_em
+        data_type: date
+        description: Vazia se aberta
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_data'), field: data}
+      - name: tipo
+        data_type: text
+      - name: etapa
+        data_type: text
+      - name: motivo_da_perda
+        data_type: text
+      - name: ganha
+        data_type: boolean
+      - name: fechada
+        data_type: boolean
+      - name: ciclo_dias
+        data_type: integer
+        description: Da criação ao fechamento
+      - name: valor_anual
+        data_type: numeric(12,2)
+        description: Soma dos itens vezes 12
+      - name: itens
+        data_type: integer
+        constraints: [{type: not_null}]
+      - name: desconto_medio
+        data_type: numeric(6,4)
+        description: Sobre o preço de tabela
+  - name: fct_assinaturas
+    description: Um contrato de um produto por linha.
+    columns:
+      - name: assinatura_id
+        data_type: text
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique, not_null]
+      - name: conta_id
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_conta'), field: conta_id}
+      - name: produto_id
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_produto'), field: produto_id}
+      - name: vendedor_id
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_vendedor'), field: vendedor_id}
+      - name: oportunidade_id
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('fct_oportunidades'), field: oportunidade_id}
+      - name: inicio
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_data'), field: data}
+      - name: fim
+        data_type: date
+        description: Vazia se ativa
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_data'), field: data}
+      - name: tipo
+        data_type: text
+      - name: ativa
+        data_type: boolean
+      - name: dias
+        data_type: integer
+      - name: mrr
+        data_type: numeric(10,2)
+  - name: fct_tickets
+    description: Um chamado por linha, incremental.
+    columns:
+      - name: ticket_id
+        data_type: text
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique, not_null]
+      - name: conta_id
+        data_type: text
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_conta'), field: conta_id}
+      - name: aberto_dia
+        data_type: date
+        constraints: [{type: not_null}]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_data'), field: data}
+      - name: aberto_em
+        data_type: timestamp
+      - name: fechado_em
+        data_type: timestamp
+      - name: atualizado_em
+        data_type: timestamp
+      - name: categoria
+        data_type: text
+      - name: prioridade
+        data_type: text
+      - name: status
+        data_type: text
+      - name: horas_ate_fechar
+        data_type: numeric(8,2)
+      - name: csat
+        data_type: smallint
+  - name: mrr_mensal
+    description: Movimento do MRR por mês.
+    columns:
+      - name: mes
+        data_type: date
+        constraints: [{type: not_null}, {type: primary_key}]
+        data_tests: [unique, not_null]
+      - name: mrr_inicial
+        data_type: numeric(14,2)
+      - name: novo
+        data_type: numeric(14,2)
+      - name: expansao
+        data_type: numeric(14,2)
+      - name: cancelado
+        data_type: numeric(14,2)
+      - name: mrr_final
+        data_type: numeric(14,2)
+      - name: contas_ativas
+        data_type: integer
