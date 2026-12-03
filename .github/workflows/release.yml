@@ -1,0 +1,50 @@
+name: Release
+
+# CD: cada tag vX.Y.Z constrói o warehouse do zero, testa e publica a documentação do dbt na release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: novatech
+          POSTGRES_PASSWORD: novatech
+          POSTGRES_DB: novatech
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: novatech
+      PGPASSWORD: novatech
+      PGDATABASE: novatech
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python carregar.py
+      - run: dbt build --profiles-dir .
+      - run: python responder.py && git diff --exit-code docs
+      - run: dbt docs generate --static --profiles-dir . && cp target/static_index.html documentacao_dbt.html
+      - name: Publicar a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          arquivos="documentacao_dbt.html docs/resultados.md"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $arquivos --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" $arquivos --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          fi

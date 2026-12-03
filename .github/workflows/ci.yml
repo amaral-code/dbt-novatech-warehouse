@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: pip install ruff==0.17.6
+      - run: ruff check .
+
+  warehouse:
+    runs-on: ubuntu-latest
+    # banco próprio a cada execução
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: novatech
+          POSTGRES_PASSWORD: novatech
+          POSTGRES_DB: novatech
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: novatech
+      PGPASSWORD: novatech
+      PGDATABASE: novatech
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python carregar.py
+      - run: dbt build --profiles-dir .
+      - run: python responder.py && git diff --exit-code docs
+      # 12 defeitos de propósito: o dbt tem de parar em todos
+      - run: pytest -q
+      - run: dbt docs generate --static --profiles-dir .
