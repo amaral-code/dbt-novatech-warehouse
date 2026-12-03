@@ -1,0 +1,14 @@
+version: 2
+sources:
+  - name: bruto
+    description: Cópia do sistema, tudo em texto e sem restrição. Quem valida é o dbt.
+    tables:
+      - name: leads
+      - name: accounts
+      - name: products
+      - name: sales_reps
+      - name: opportunities
+      - name: opportunity_line_items
+      - name: subscriptions
+      - name: invoices
+      - name: tickets

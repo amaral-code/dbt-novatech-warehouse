@@ -1,0 +1,123 @@
+version: 2
+models:
+  - name: lim_contas
+    description: Uma linha por conta, com o canal do lead de origem.
+    columns:
+      - name: conta_id
+        data_tests: [unique, not_null]
+      - name: canal
+        data_tests: [not_null]
+  - name: lim_produtos
+    description: Catálogo.
+    columns:
+      - name: produto_id
+        data_tests: [unique, not_null]
+      - name: categoria
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [plataforma, add-on, serviço]}
+  - name: lim_vendedores
+    description: Vendedores, sem dado pessoal.
+    columns:
+      - name: vendedor_id
+        data_tests: [unique, not_null]
+  - name: lim_oportunidades
+    description: Uma linha por oportunidade.
+    columns:
+      - name: oportunidade_id
+        data_tests: [unique, not_null]
+      - name: conta_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_contas'), field: conta_id}
+      - name: vendedor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_vendedores'), field: vendedor_id}
+      - name: tipo
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [novo_negocio, expansao]}
+      - name: etapa
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [Qualificação, Descoberta, Proposta, Negociação, Fechada Ganha, Fechada Perdida]}
+  - name: lim_itens
+    description: Produtos de cada oportunidade.
+    columns:
+      - name: item_id
+        data_tests: [unique, not_null]
+      - name: oportunidade_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_oportunidades'), field: oportunidade_id}
+      - name: produto_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_produtos'), field: produto_id}
+  - name: lim_assinaturas
+    description: Uma linha por contrato de produto.
+    columns:
+      - name: assinatura_id
+        data_tests: [unique, not_null]
+      - name: conta_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_contas'), field: conta_id}
+      - name: produto_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_produtos'), field: produto_id}
+      - name: oportunidade_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_oportunidades'), field: oportunidade_id}
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [ativa, cancelada]}
+  - name: lim_faturas
+    description: Faturas mensais, usadas só para conferir o MRR.
+    columns:
+      - name: fatura_id
+        data_tests: [unique, not_null]
+      - name: conta_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_contas'), field: conta_id}
+  - name: lim_tickets
+    description: Uma linha por chamado.
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]
+      - name: conta_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('lim_contas'), field: conta_id}
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [resolvido, aberto]}
+      - name: prioridade
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [baixa, média, alta, urgente]}
+      - name: csat
+        data_tests:
+          - accepted_values:
+              arguments: {values: [1, 2, 3, 4, 5], quote: false}
