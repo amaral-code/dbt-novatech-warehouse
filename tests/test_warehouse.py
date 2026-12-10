@@ -126,3 +126,19 @@ def test_numeros_batem_com_o_gerador(pronto):
 def test_sem_dado_pessoal_no_warehouse(pronto):
     cols = {c for (c,) in consulta("select column_name from information_schema.columns where table_schema in ('bruto', 'limpo', 'estrela')")}
     assert not cols & {"email", "phone", "first_name", "last_name", "skill"}
+
+
+@pytest.mark.xfail(strict=True, reason="o teste da fatura usa o fato: quando falha, fato e MRR mensal já foram gravados")
+def test_mrr_errado_na_origem_nao_chega_ao_painel(recuperar):
+    mrr = "select mrr_final from estrela.mrr_mensal where mes = '2026-11-01'"
+    antes = consulta(mrr)
+    d = dados()
+    s = d["subscriptions"]
+    linha = s.index.get_loc(s.index[s["end_date"].isna()][0])
+    _troca("subscriptions", "mrr", linha, float(s["mrr"].iloc[linha]) * 10)(d)
+    carregar(d)
+    assert dbt("build").returncode == 1
+    assert "fatura_bate_com_as_assinaturas" in falhas()
+    # o MRR publicado tem de continuar o de ontem
+    assert consulta(mrr) == antes
+    assert consulta("select sum(mrr) from estrela.fct_assinaturas where ativa")[0][0] == antes[0][0]
