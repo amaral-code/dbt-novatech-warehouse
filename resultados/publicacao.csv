@@ -1,0 +1,16 @@
+defeito,dbt_falhou,tabelas_que_mudaram
+oportunidade repetida,True,-
+ticket de conta que não existe,True,-
+conta apagada na origem,True,-
+oportunidade sem vendedor,True,-
+etapa nova sem aviso,True,-
+nota fora da escala,True,-
+valor não bate com os itens,True,-
+fatura não bate com o contrato,True,-
+ticket fechado antes de abrir,True,-
+cancelada sem data,True,-
+ticket depois de cancelar,True,-
+texto no lugar do valor,True,-
+MRR 10 vezes maior,True,-
+produto apagado na origem,True,-
+vendedor apagado na origem,True,-
