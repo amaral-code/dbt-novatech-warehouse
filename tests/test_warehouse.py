@@ -34,6 +34,7 @@ def pronto():
     carregar(dados())
     r = dbt("build", "--full-refresh")
     assert r.returncode == 0, r.stdout[-3000:]
+    return digitais()
 
 
 @pytest.fixture
@@ -67,6 +68,19 @@ def _some_conta(d):
     d["accounts"] = d["accounts"].iloc[1:]
 
 
+def _some(t, chave):
+    def f(d):
+        usado = d["opportunities"][chave].iloc[0] if chave == "rep_id" else d["subscriptions"][chave].iloc[0]
+        d[t] = d[t][d[t][chave] != usado]
+    return f
+
+
+def _mrr_dez_vezes(d):
+    s = d["subscriptions"]
+    linha = s.index.get_loc(s.index[s["end_date"].isna()][0])
+    _troca("subscriptions", "mrr", linha, float(s["mrr"].iloc[linha]) * 10)(d)
+
+
 DEFEITOS = {
     "oportunidade repetida": (_duplica, "unique_lim_oportunidades_oportunidade_id"),
     "ticket de conta que não existe": (_troca("tickets", "account_id", 0, "ACC-X"), "relationships_lim_tickets"),
@@ -79,18 +93,31 @@ DEFEITOS = {
     "ticket fechado antes de abrir": (_troca("tickets", "closed_at", 0, "2020-01-01"), "datas_em_ordem"),
     "cancelada sem data": (_troca("subscriptions", "status", 0, "cancelada"), "status_combina_com_a_data"),
     "ticket depois de cancelar": (_ticket_depois_de_cancelar, "nada_depois_do_cancelamento"),
-    "texto no lugar do valor": (_troca("subscriptions", "mrr", 0, "R$ 10"), "fct_assinaturas"),
+    # a conversão de tipo agora estoura no primeiro teste que lê a assinatura, antes do fato
+    "texto no lugar do valor": (_troca("subscriptions", "mrr", 0, "R$ 10"), "fatura_bate_com_as_assinaturas"),
+    "MRR 10 vezes maior": (_mrr_dez_vezes, "fatura_bate_com_as_assinaturas"),
+    "produto apagado na origem": (_some("products", "product_id"), "relationships_lim_"),
+    "vendedor apagado na origem": (_some("sales_reps", "rep_id"), "relationships_lim_oportunidades_vendedor"),
 }
+ESTRELA = ["dim_conta", "dim_data", "dim_produto", "dim_vendedor", "fct_oportunidades", "fct_assinaturas", "fct_tickets", "mrr_mensal"]
+
+
+def digitais() -> dict[str, str]:
+    """md5 de cada tabela da estrela: o que o painel lê."""
+    return {t: consulta(f"select md5(coalesce(string_agg(x::text, '|' order by x::text), '')) from estrela.{t} as x")[0][0] for t in ESTRELA}
 
 
 @pytest.mark.parametrize("nome", DEFEITOS)
-def test_defeito_e_pego(nome, recuperar):
+def test_defeito_e_pego_e_nada_e_publicado(nome, pronto, recuperar):
     estraga, esperado = DEFEITOS[nome]
     d = dados()
     estraga(d)
     carregar(d)
-    assert dbt("build", "--full-refresh").returncode == 1
+    # como a rotina roda, sem --full-refresh
+    assert dbt("build").returncode == 1
     assert any(f.startswith(esperado) for f in falhas()), falhas()
+    # pegar não basta: nenhuma tabela que o painel lê pode mudar
+    assert {t for t, h in digitais().items() if h != pronto[t]} == set()
 
 
 def test_erro_na_camada_limpa_nao_chega_ao_fato(recuperar):
@@ -127,18 +154,3 @@ def test_sem_dado_pessoal_no_warehouse(pronto):
     cols = {c for (c,) in consulta("select column_name from information_schema.columns where table_schema in ('bruto', 'limpo', 'estrela')")}
     assert not cols & {"email", "phone", "first_name", "last_name", "skill"}
 
-
-@pytest.mark.xfail(strict=True, reason="o teste da fatura usa o fato: quando falha, fato e MRR mensal já foram gravados")
-def test_mrr_errado_na_origem_nao_chega_ao_painel(recuperar):
-    mrr = "select mrr_final from estrela.mrr_mensal where mes = '2026-11-01'"
-    antes = consulta(mrr)
-    d = dados()
-    s = d["subscriptions"]
-    linha = s.index.get_loc(s.index[s["end_date"].isna()][0])
-    _troca("subscriptions", "mrr", linha, float(s["mrr"].iloc[linha]) * 10)(d)
-    carregar(d)
-    assert dbt("build").returncode == 1
-    assert "fatura_bate_com_as_assinaturas" in falhas()
-    # o MRR publicado tem de continuar o de ontem
-    assert consulta(mrr) == antes
-    assert consulta("select sum(mrr) from estrela.fct_assinaturas where ativa")[0][0] == antes[0][0]

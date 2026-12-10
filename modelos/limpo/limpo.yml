@@ -64,6 +64,9 @@ models:
               arguments: {to: ref('lim_produtos'), field: produto_id}
   - name: lim_assinaturas
     description: Uma linha por contrato de produto.
+    data_tests:
+      - fatura_bate_com_as_assinaturas:
+          arguments: {faturas: ref('lim_faturas')}
     columns:
       - name: assinatura_id
         data_tests: [unique, not_null]
