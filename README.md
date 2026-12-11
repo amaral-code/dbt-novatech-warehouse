@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/amaral-code/dbt-novatech-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/amaral-code/dbt-novatech-warehouse/actions/workflows/ci.yml) [![Release](https://github.com/amaral-code/dbt-novatech-warehouse/actions/workflows/release.yml/badge.svg)](https://github.com/amaral-code/dbt-novatech-warehouse/actions/workflows/release.yml)
 
-[English below](#english)
+[English](README.en.md)
 
 Warehouse em esquema estrela com **dbt e PostgreSQL**: 16 modelos, 93 testes de dados e 2 testes unitários. Quinze defeitos são plantados de propósito na origem: o dbt para em todos, e **nenhuma tabela que o painel lê muda**. Os dados são sintéticos, do [gerador](https://github.com/amaral-code/novatech-data-generator) (01); a NovaTech é fictícia. É o projeto 07 da série.
 
@@ -158,16 +158,6 @@ python experimentos/publicacao.py    # resultados/publicacao.csv
 
 **Use um banco só para isto:** o `pytest` recarrega e reconstrói os schemas `bruto`, `limpo` e `estrela`.
 
----
-
-## English
-
-Star-schema data warehouse for NovaTech, a fictional B2B SaaS (synthetic data), built with **dbt and PostgreSQL**: 16 models, 93 data tests and 2 unit tests. Project 07 of a series.
-
-**One-minute pitch.** Every dashboard re-did its own joins. dbt on PostgreSQL in three layers (untyped raw, typed views, star tables with enforced contracts). **What went wrong:** catching an error was not enough. With one subscription's MRR ten times too big, the build failed but the dashboard already showed R$ 940,939 instead of R$ 929,329: dbt only skips a model that depends on every table a multi-table test reads. The invoice rule became a generic test attached to the clean subscriptions model, the fact declares its dependency on invoices, and dimensions declare the tables that point to them. Now 15 of 15 planted defects stop the build and none of the 8 star tables changes (md5 of all rows). The star matches the Salesforce org on MRR, accounts and won/lost deals. Decisions and alternatives in `docs/decisoes.md`, incident steps in `docs/runbook.md`.
-
-**Result.** Fifteen defects planted in the source (duplicates, orphans, unknown stages, amounts that do not match line items, invoices that do not match contracts, text in a number column and others) were all caught, and with an unknown stage in the source the opportunities fact stayed exactly as it was. The incremental tickets model gives the same rows as a full rebuild and is idempotent. All 8,199 invoices match active subscriptions, MRR reconciles month by month, and contracted MRR is R$ 929,329 over 390 accounts on 2026-11-30. Enforced contracts on every star table; the dbt docs ship in each release.
-
-## Licença · License
+## Licença
 
 MIT
